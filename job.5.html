@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>乔尼亚美美服装 · 订单录入与销售看板</title>
+    <style>
+        /* 原有样式保持不变 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --border-color: #ddd;
+            --table-border-color: #ccc;
+            --clock-color: #336699;
+            --primary-spacing: 10px;
+            --label-width: 120px;
+            --table-hover-bg: #f5f5f5;
+            --table-stripe-bg: #f9f9f9;
+        }
+
+        body {
+            font-family: "Arial", "Helvetica Neue", Helvetica, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            color: #333;
+            line-height: 1.5;
+        }
+
+        .box {
+            border: 1px solid var(--border-color);
+            padding: var(--primary-spacing);
+            margin: var(--primary-spacing) 0;
+            border-radius: 4px;
+        }
+
+        .clock {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--clock-color);
+            transition: color 0.2s ease;
+        }
+
+            .clock:hover {
+                color: #255079;
+            }
+
+        label {
+            display: inline-block;
+            width: var(--label-width);
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin-top: var(--primary-spacing);
+            table-layout: fixed;
+        }
+
+            table th,
+            table td {
+                border: 1px solid var(--table-border-color);
+                padding: 4px 8px;
+                text-align: center;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            table th {
+                background-color: var(--table-stripe-bg);
+                font-weight: 600;
+            }
+
+            table tbody tr:nth-child(even) {
+                background-color: var(--table-stripe-bg);
+            }
+
+            table tbody tr:hover {
+                background-color: var(--table-hover-bg);
+                cursor: default;
+            }
+
+        /* 新增：删除按钮样式 */
+        .delete-btn {
+            padding: 2px 8px;
+            background-color: #f44336;
+            color: white;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 0.875rem;
+            transition: background-color 0.2s;
+        }
+
+        .delete-btn:hover {
+            background-color: #d32f2f;
+        }
+
+        @media (max-width: 768px) {
+            label {
+                width: 100%;
+            }
+
+            .clock {
+                font-size: 1rem;
+            }
+
+            table {
+                font-size: 0.875rem;
+            }
+
+                table th,
+                table td {
+                    padding: 2px 4px;
+                }
+        }
+    </style>
+</head>
+
+
+<body>
+    <script>
+        document.write(`
+        <h1 style="color:#2d3748; font-size:22px; font-weight:600; padding-bottom:8px; border-bottom:2px solid #e8f4f8;">
+        乔尼亚美美服装 · 运营后台 · 订单录入与销售看板
+        </h1>
+        <p style="color:#4a5568; font-size:15px; line-height:1.6; margin:0 0 16px 0;">
+        欢迎使用内部工具，实时查看订单与销售情况。
+        </p>
+        `);
+
+        document.write(`
+        <div style="
+        padding:16px;
+        background:#eef9ff;
+        border-left:5px solid #3aa0e6;
+        border-radius:4px;
+        margin:16px 0;
+        font-size:15px;
+        color:#2d3748;
+        box-shadow:0 1px 3px rgba(0,0,0,0.05);
+        ">
+        <strong style="color:#2b6cb0;">💡 温馨提示：本店当前可享受的优惠与加价政策如下：</strong>
+        <ul style="margin:12px 0 0 24px; line-height:1.8; color:#4a5568; padding:0;">
+        <li>🎉 VIP 客户享受 <strong style="color:#2c5282;">9 折优惠</strong></li>
+        <li>⚡ 加急发货价格会 <strong style="color:#2c5282;">×1.1</strong></li>
+        <li>⏰ 每小时前 10 分钟再享 <strong style="color:#2c5282;">8.5 折</strong></li>
+        </ul>
+        </div>
+        `);
+    </script>
+
+    <script>
+       function updateDiscountBanner() {
+  const now = new Date();
+  const minute = now.getMinutes();
+  const isDiscountTime = minute >= 0 && minute <= 9;
+
+  const baseStyle = `
+    padding: 16px;
+    margin: 15px 0;
+    border-radius: 6px;
+    font-size: 15px;
+    line-height: 1.6;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    transition: all 0.3s ease;
+  `;
+  const discountStyle = `
+    ${baseStyle}
+    background: #fff8e6;
+    border-left: 5px solid #ff9800;
+    border-top: 1px solid #ffe0b2;
+    border-right: 1px solid #ffe0b2;
+    border-bottom: 1px solid #ffe0b2;
+  `;
+  const normalStyle = `
+    ${baseStyle}
+    background: #f8f9fa;
+    border-left: 5px solid #6c757d;
+    border-top: 1px solid #e9ecef;
+    border-right: 1px solid #e9ecef;
+    border-bottom: 1px solid #e9ecef;
+  `;
+
+  const discountContent = `
+    <div style="display: flex; align-items: center; gap: 10px;">
+      <span style="font-size: 20px;">⏰</span>
+      <div>
+        <strong style="color: #e65100;">当前为整点前10分钟优惠时段！</strong>
+        <p style="margin: 5px 0 0 0; color: #5d4037;">本单可额外叠加 8.5 折优惠，抓紧时间下单吧~</p>
+      </div>
+    </div>
+  `;
+  const normalContent = `
+    <div style="display: flex; align-items: center; gap: 10px;">
+      <span style="font-size: 20px;">📢</span>
+      <div>
+        <strong style="color: #495057;">时段优惠提醒</strong>
+        <p style="margin: 5px 0 0 0; color: #6c757d;">每个整点前10分钟下单可享8.5折，下次优惠将在 ${(Math.floor(minute / 10) + 1) * 10}:00 开始~</p>
+      </div>
+    </div>
+  `;
+
+  const html = `
+    <div style="${isDiscountTime ? discountStyle : normalStyle}">
+      ${isDiscountTime ? discountContent : normalContent}
+    </div>
+  `;
+
+  const container = document.getElementById("discountBannerContainer");
+  container.innerHTML = html;
+}
+
+updateDiscountBanner();
+setInterval(updateDiscountBanner, 30000);
+    </script>
+    <div id="discountBannerContainer"></div>
+
+    <!-- ===================== 时钟区 ===================== -->
+    <div class="box">
+        <h2>当前系统时间</h2>
+        <div id="clock" class="clock"></div>
+    </div>
+
+    <!-- ===================== 订单录入 ===================== -->
+    <div class="box">
+        <h2>新建订单</h2>
+
+        <form onsubmit="return validateForm();">
+            <p>
+                <label>客户名称：</label>
+                <input type="text" id="customerName">
+            </p>
+            <p>
+                <label>商品单价（¥）：</label>
+                <input type="text" id="priceInput">
+            </p>
+            <p>
+                <label>数量（件）：</label>
+                <input type="text" id="qtyInput">
+            </p>
+            <p>
+                <label>客户类型：</label>
+                <select id="customerType">
+                    <option value="normal">普通客户</option>
+                    <option value="vip">VIP 客户</option>
+                </select>
+            </p>
+            <p>
+                <label>加急发货：</label>
+                <input type="checkbox" id="urgentFlag"> 是
+            </p>
+            <p><button type="submit">添加订单</button></p>
+        </form>
+
+        <div id="orderResult"></div>
+    </div>
+
+    <!-- ===================== 销售看板 ===================== -->
+    <div class="box">
+        <h2>销售看板</h2>
+        <div id="dashboard"></div>
+        <div id="orderTable"></div>
+    </div>
+
+    <script>
+    <!-- =====================时钟==================== -->
+
+        function padZero(n) {
+        return n < 10 ? "0" + n : n;
+        }
+
+        function updateClock() {
+        const now = new Date();
+
+        const y = now.getFullYear();
+        const m = now.getMonth() + 1;
+        const d = now.getDate();
+        const hh = now.getHours();
+        const mm = now.getMinutes();
+        const ss = now.getSeconds();
+
+        const weekNames = ["日", "一", "二", "三", "四", "五", "六"];
+        const w = weekNames[now.getDay()];
+
+        const timeStr = `${y}年${padZero(m)}月${padZero(d)}日 星期${w} ${padZero(hh)}:${padZero(mm)}:${padZero(ss)}`;
+
+        document.getElementById("clock").innerHTML = timeStr;
+        }
+
+        updateClock();
+        setInterval(updateClock, 1000);
+
+        // ================================================================
+        //                         全局订单数组
+        // ================================================================
+        var orders = [];
+
+        // ================================================================
+        //                         新增：删除订单函数
+        // ================================================================
+        function deleteOrder(index) {
+            // 弹出确认框，防止误操作
+            if (confirm(`确定要删除第 ${index + 1} 条订单吗？`)) {
+                // 从数组中删除对应索引的订单
+                orders.splice(index, 1);
+                // 重新渲染看板（自动更新表格和统计数据）
+                renderDashboard();
+                // 显示删除成功提示
+                document.getElementById("orderResult").innerHTML = `
+                    <p style="color:#4caf50;">订单已成功删除</p>
+                `;
+            }
+        }
+
+        // ================================================================
+        //                         表单校验逻辑
+        // ================================================================
+        function validateForm() {
+        var nameStr = document.getElementById("customerName").value;
+        var priceStr = document.getElementById("priceInput").value;
+        var qtyStr = document.getElementById("qtyInput").value;
+        var typeStr = document.getElementById("customerType").value;
+        var urgentChecked = document.getElementById("urgentFlag").checked;
+
+        var valid = true;
+
+        if (nameStr == null || nameStr.trim() === "") {
+        alert("客户名称不能为空！");
+        valid = false;
+        }
+
+        var price = parseFloat(priceStr);
+        if (isNaN(price) || price <= 0) {
+        alert("商品单价必须是大于 0 的数字！");
+        valid = false;
+        }
+
+        var qty = parseInt(qtyStr, 10);
+        if (isNaN(qty) || qty <= 0) {
+        alert("数量必须是大于 0 的整数！");
+        valid = false;
+        }
+
+        if (!valid) {
+        document.getElementById("orderResult").innerHTML =
+        "<p>订单录入失败，请检查输入。</p>";
+        return false;
+        }
+
+        processOrder(nameStr.trim(), price, qty, typeStr === "vip", urgentChecked);
+        return false;
+        }
+
+        // ================================================================
+        //                         订单业务逻辑
+        // ================================================================
+        function processOrder(customerName, price, quantity, isVip, isUrgent) {
+        const baseTotal = price * quantity;
+
+        let currentTotal = baseTotal;
+        const discounts = [];
+
+        if (isVip) {
+        currentTotal *= 0.9;
+        discounts.push("VIP 9折");
+        } else {
+        discounts.push("无VIP优惠");
+        }
+
+        if (isUrgent) {
+        currentTotal *= 1.1;
+        discounts.push("加急 ×1.1");
+        } else {
+        discounts.push("未加急");
+        }
+
+        const minute = new Date().getMinutes();
+        const hitTimeDiscount = minute >= 0 && minute <= 9;
+        if (hitTimeDiscount) {
+        currentTotal *= 0.85;
+        discounts.push("时段8.5折");
+        } else {
+        discounts.push("无时段折扣");
+        }
+
+        const hitMultiDiscount = !isUrgent && quantity >= 2;
+        if (hitMultiDiscount) {
+        currentTotal *= 0.98;
+        discounts.push("数量≥2且未加急，额外98折");
+        }
+
+        const finalTotal = currentTotal;
+
+        const isImportant = isVip && finalTotal > 1000;
+
+        const tipsHtml = `
+        <ul style="margin:8px 0; padding-left:20px;">
+        ${discounts.map(discount => `<li>${discount}</li>`).join('')}
+        </ul>
+        `;
+
+        document.getElementById("orderResult").innerHTML = `
+        <div style="margin:15px 0; padding:15px; border:1px solid #e0e0e0; border-radius:6px;">
+        <h3 style="margin-top:0; color:#2c3e50;">订单录入成功：</h3>
+        <p><strong>客户名称：</strong>${customerName}</p>
+        <p><strong>基础金额：</strong>¥${baseTotal.toFixed(2)}</p>
+        <p><strong>最终金额：</strong><span style="color:#e74c3c; font-size:1.1em;">¥${finalTotal.toFixed(2)}</span></p>
+        <p><strong>订单类型：</strong>${isImportant ? '<span style="color:#3498db;">大额 VIP 订单</span>' : '普通订单'}</p>
+        <div style="margin-top:10px; padding:10px; background:#f8f9fa; border-radius:4px;">
+        <strong>优惠详情：</strong>
+        ${tipsHtml}
+        </div>
+        </div>
+        `;
+
+        orders.push({
+        name: customerName,
+        price,
+        qty: quantity,
+        baseTotal,
+        finalTotal,
+        isVip,
+        isUrgent,
+        hitTimeDiscount,
+        hitMultiDiscount
+        });
+
+        renderDashboard();
+        }
+
+        // ================================================================
+        //                         销售看板（修改表格渲染逻辑）
+        // ================================================================
+        function renderDashboard() {
+        var count = orders.length;
+        var totalSales = 0;
+
+        for (var i = 0; i < orders.length; i++) {
+        totalSales += orders[i].finalTotal;
+        }
+
+        var avg = count > 0 ? totalSales / count : 0;
+
+        document.getElementById("dashboard").innerHTML =
+        "<p>订单数：" + count + "</p>" +
+        "<p>销售总额：¥" + totalSales.toFixed(2) + "</p>" +
+        "<p>平均客单价：¥" + avg.toFixed(2) + "</p>";
+
+        // 表格渲染：新增“操作”列和删除按钮
+        var tableHtml = "<table><tr>" +
+        "<th>客户名称</th><th>单价</th><th>数量</th><th>基础金额</th><th>最终金额</th>" +
+        "<th>VIP</th><th>加急</th><th>前十分钟</th><th>操作</th></tr>"; // 新增“操作”列
+
+        for (var j = 0; j < orders.length; j++) {
+        var o = orders[j];
+        tableHtml += "<tr>" +
+        "<td>" + o.name + "</td>" +
+        "<td>" + o.price.toFixed(2) + "</td>" +
+        "<td>" + o.qty + "</td>" +
+        "<td>" + o.baseTotal.toFixed(2) + "</td>" +
+        "<td>" + o.finalTotal.toFixed(2) + "</td>" +
+        "<td>" + (o.isVip ? "是" : "否") + "</td>" +
+        "<td>" + (o.isUrgent ? "是" : "否") + "</td>" +
+        "<td>" + (o.hitTimeDiscount ? "是" : "否") + "</td>" +
+        // 新增删除按钮：点击调用deleteOrder函数，传入当前订单索引
+        "<td><button class='delete-btn' onclick='deleteOrder(" + j + ")'>删除</button></td>" +
+        "</tr>";
+        }
+
+        tableHtml += "</table>";
+        document.getElementById("orderTable").innerHTML = tableHtml;
+        }
+    </script>
+
+</body>
+</html>
